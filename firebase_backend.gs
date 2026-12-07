@@ -334,6 +334,7 @@ function hapusMataKuliah(courseId, dosenId) {
         fbDelete("aqualearn/cbt_submissions/" + cbtQuizId);
         fbDelete("aqualearn/cbt_settings/"    + cbtQuizId);
         fbDelete("aqualearn/cbt_violations/"  + cbtQuizId);
+        fbDelete("aqualearn/cbt_reset_log/"   + cbtQuizId);
       }
     }
   });
@@ -1406,13 +1407,17 @@ function importKontenKelas(sourceCourseId, targetCourseId, newDeadline) {
           Logger.log("[IMPORT] Soal CBT tidak ditemukan untuk: " + srcCbtId);
         }
 
-        // Kloning settings: durasi dipertahankan, deadline dikosongkan
-        // (dosen harus set deadline sendiri untuk kelas baru)
+        // Kloning settings: durasi, tampilan, penilaian, integritas & kisi-kisi dipertahankan.
+        // Jadwal (open_at/deadline), status rilis nilai, dan seed acak TIDAK disalin
+        // (dosen harus set jadwal sendiri untuk kelas baru; seed baru dibuat saat disimpan).
         var srcSettings = fbGet("aqualearn/cbt_settings/" + srcCbtId) || {};
-        fbPut("aqualearn/cbt_settings/" + newCbtId, {
-          deadline:         "",
-          duration_minutes: srcSettings.duration_minutes || 0
+        var newSettings = { deadline: "", duration_minutes: srcSettings.duration_minutes || 0 };
+        ["display_mode", "allow_back", "result_release", "max_violations", "scoring_mode",
+         "weight_pg", "weight_essay", "require_integrity", "integrity_text",
+         "blueprint_enabled", "blueprint"].forEach(function(k) {
+          if (srcSettings[k] !== undefined && srcSettings[k] !== null) newSettings[k] = srcSettings[k];
         });
+        fbPut("aqualearn/cbt_settings/" + newCbtId, newSettings);
 
         // Ganti quizId lama dengan quizId baru di URL
         urlFormBaru = q.url_form.replace(srcCbtId, newCbtId);
@@ -1514,15 +1519,9 @@ function getScriptUrl() {
          || ScriptApp.getService().getUrl();
 }
 
-function logCbtViolations(quizId, userId, violations) {
-  if (!quizId || !userId || !violations || !violations.length) return false;
-  var path = "aqualearn/cbt_violations/" + safeKey(quizId) + "/" + safeKey(userId);
-  var existing = fbGet(path) || { total: 0, log: [] };
-  existing.total += violations.length;
-  existing.log = (existing.log || []).concat(violations);
-  fbPut(path, existing);
-  return true;
-}
+// logCbtViolations() dipindahkan ke Cbt_backend.gs (mencatat jenis pelanggaran/kejadian
+// dan menulis log secara append dengan PATCH). Jangan didefinisikan ulang di sini:
+// fungsi global bernama sama di file lain akan saling menimpa.
 
 function backupFirebaseKeGoogleDrive() {
   try {

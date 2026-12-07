@@ -3,6 +3,46 @@
 Semua perubahan yang signifikan pada proyek **AquaLearn LMS** akan didokumentasikan di file ini.
 
 ---
+## [Unreleased] - 2026-12-07 — Pembaruan CBT: bank soal berstrata, integritas & analisis butir
+
+### ✨ Added (Fitur Baru)
+* **Halaman ujian (`CBT.html`)**
+  * Layar info ujian sebelum mulai: jumlah & komposisi soal, durasi efektif, batas akhir, tata tertib otomatis dari pengaturan, peringatan bila waktu terpotong deadline.
+  * Pernyataan integritas akademik wajib dicentang; persetujuan dicatat di server.
+  * Mode satu soal per layar (default) dengan tombol Sebelumnya/Berikutnya, **Ragu-ragu**, navigator berwarna, dan modal ringkasan (terjawab / ragu-ragu / kosong) yang bisa diklik ke soal terkait. Opsi "tidak boleh kembali" tersedia.
+  * Timer total `h:mm:ss` dari server (dibatasi deadline), peringatan 10 & 5 menit, auto-submit dengan alasan tercatat (waktu habis / batas pelanggaran / sesi kedaluwarsa).
+  * Pencatatan waktu respons, jumlah perubahan jawaban, dan kunjungan per soal.
+  * Draf jawaban disimpan ke server berkala (selain localStorage) dan dipulihkan saat dibuka ulang.
+  * Label "Jawaban Singkat" dengan petunjuk 2–4 kalimat dan penghitung kata; huruf opsi A–D.
+  * Halaman hasil mengikuti kebijakan rilis (nilai disembunyikan sampai ujian ditutup).
+* **Backend (`Cbt_backend.gs`)**
+  * `getInfoUjianCbt`, `mulaiUjianCbt`, `simpanDraftCbt`: alur mulai ujian satu pintu, soal dipilih & diacak di server (seed per mahasiswa, deterministik saat dibuka ulang), kunci jawaban tidak pernah dikirim ke browser.
+  * Bank soal + kisi-kisi berstrata (CPMK × Bloom × kesulitan), validasi ketersediaan soal, opsi "semua/tidak ada jawaban benar" dikunci di posisi bawah.
+  * Mode penilaian **total poin** atau **bobot per bagian** (mis. PG 85% / jawaban singkat 15%), anulir soal, hitung ulang nilai.
+  * Finalisasi otomatis sesi kedaluwarsa dari draf terakhir; toleransi keterlambatan 2 menit (ditandai terlambat).
+  * Analisis butir (`getCbtItemAnalysis`) dan laporan integritas (`getCbtIntegrityReport`).
+  * Nilai jawaban singkat manual oleh dosen (`setNilaiEssayManual`); AI yang gagal tidak lagi menandai jawaban sebagai sudah dinilai.
+  * Login dashboard dosen berbasis token (`loginDashboardCbt`); semua fungsi dashboard memerlukan token.
+  * Arsip audit saat reset ujian mahasiswa (`cbt_reset_log`).
+* **Dashboard (`Cbt_dashboard.html`)**: tab Mahasiswa, Bank Soal, Kisi-kisi & Pengaturan (preset UAS, estimasi speededness), Analisis Butir (ekspor Excel), dan Integritas.
+* **LMS (`index_latest.html`)**: input CPMK / Bloom / kesulitan di form soal CBT; kolom opsional `CPMK`, `Bloom`, `Difficulty` pada impor CSV.
+
+### 🛠 Changed (Perubahan)
+* Hanya pindah tab/aplikasi dan keluar layar penuh yang dihitung sebagai pelanggaran; satu aksi yang memicu dua sensor dihitung sekali. Putus koneksi dan indikasi ekstensi dicatat sebagai kejadian. Batas pelanggaran dapat diatur (default 5) dan jumlahnya diambil dari server.
+* Log pelanggaran ditulis secara append (PATCH) dengan jenis `violation`/`event`; jumlah pelanggaran di nilai diambil dari server, bukan dari browser.
+* `saveCbtSettings` kini memperbarui sebagian (PATCH) sehingga pengaturan lanjutan tidak terhapus; kolom kosong di modal LMS berarti "tidak diubah".
+* Impor konten kelas ikut menyalin pengaturan ujian (kecuali jadwal, status rilis, dan seed acak).
+* Penghapusan kelas ikut menghapus arsip reset CBT.
+
+### 🐛 Fixed (Perbaikan)
+* Salah ketik `_tampilkanAksesditolak` yang membuat pesan akses ditolak tidak muncul.
+* Duplikat `logCbtViolations` di `firebase_backend.gs` yang dapat menimpa versi di `Cbt_backend.gs` dan menulis ulang seluruh log.
+* Penghitung pelanggaran bisa direset dengan membuka tab baru (sebelumnya disimpan di sessionStorage).
+* Modal log pelanggaran menampilkan waktu "-" (membaca field yang salah).
+* Pengacakan kurang merata untuk NIM berurutan (hash/PRNG diganti FNV-1a + mulberry32).
+* Lebar kolom tabel dashboard (`colspan`) dan atribut `style` ganda pada tombol refresh.
+
+---
 ## [Unreleased] - 2026-03-30
 
 ### ✨ Added (Fitur Baru)
