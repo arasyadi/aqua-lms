@@ -27,7 +27,15 @@ Fokus pada antarmuka yang intuitif dan *gamification* untuk meningkatkan motivas
   * Tombol **📊 Lihat Rincian Nilai Akhir** muncul otomatis saat dosen merilis nilai.
   * Modal rincian menampilkan tabel *breakdown* (Komponen | Nilai | Bobot | Hasil) dan **kalkulasi dilakukan sepenuhnya di sisi *browser* mahasiswa** (*zero server call*) untuk respons instan.
 Fokus pada antarmuka yang intuitif dan *gamification* untuk meningkatkan motivasi belajar.
-* **Computer Based Test (CBT) dengan Anti-Cheat 6 Lapis**: Sistem ujian daring terintegrasi yang dikawal ketat oleh *Fullscreen Gate*, pemblokiran *Copy-Paste* & klik kanan, deteksi perpindahan *tab*, pelacakan kursor keluar halaman, perlindungan dari ekstensi browser pihak ketiga, serta penghentian otomatis saat *offline*. Dilengkapi fitur kumpul paksa (*auto-submit*) jika pelanggaran mencapai batas maksimal.
+* **Computer Based Test (CBT) dengan Pengamanan 3 Lapis** (teknis, desain asesmen, integritas akademik):
+  * **Layar info ujian & pernyataan integritas**: sebelum mulai, mahasiswa melihat jumlah soal, durasi, batas akhir, dan tata tertib, lalu wajib menyetujui pernyataan integritas akademik (tercatat di server).
+  * **Satu soal per layar** dengan navigasi Sebelumnya/Berikutnya, tombol **🚩 Ragu-ragu**, navigator soal (terjawab / ragu-ragu / belum), dan ringkasan sebelum mengumpulkan. Mode "semua soal dalam satu halaman" tetap tersedia.
+  * **Timer total** (bukan per soal) yang dihitung server sejak tombol Mulai dan otomatis dibatasi deadline; peringatan 10 dan 5 menit; **auto-submit** saat waktu habis.
+  * **Bank soal + pengacakan berstrata**: setiap mahasiswa mendapat set soal acak dari bank sesuai kisi-kisi (CPMK × level Bloom × kesulitan) sehingga komposisinya setara; urutan soal dan opsi diacak (opsi seperti "semua jawaban benar" dikunci di bawah).
+  * **Jawaban tersimpan ganda**: di perangkat (seketika) dan draf di server (berkala). Jika browser tertutup dan waktu habis, jawaban terakhir dikumpulkan otomatis.
+  * **Anti-cheat**: mode layar penuh wajib, blokir salin/tempel/klik kanan, deteksi pindah tab. Hanya pindah tab dan keluar layar penuh yang dihitung sebagai pelanggaran (batas dapat diatur dosen; jumlah disimpan di server sehingga tidak hilang saat tab dibuka ulang). Putus koneksi dan indikasi ekstensi hanya dicatat sebagai kejadian.
+  * **Nilai & kunci ditahan sampai ujian ditutup** (default), dapat dirilis manual oleh dosen.
+  * Waktu respons dan jumlah perubahan jawaban per soal direkam untuk analisis butir.
 * **Smart Dashboard & Progress Bar**: Menampilkan persentase penyelesaian kelas secara otomatis dengan bobot dinamis:
   * Membaca Materi (40%)
   * Presensi & Refleksi *Lesson Learn* (40%)
@@ -57,6 +65,12 @@ Dilengkapi dengan fitur *Centralized Command* untuk mengelola kelas dari satu pa
   * **Toggle Rilis Nilai**: Dosen dapat mengaktifkan/menonaktifkan akses mahasiswa terhadap nilai akhir mereka menggunakan *toggle switch* yang responsif.
   * **📥 Download Rekapitulasi Nilai (Excel)**: Ekspor nilai seluruh kelas ke Excel dengan kolom nilai per jenis penilaian, Nilai Akhir berbobot, dan Nilai Huruf (Skala Universitas Udayana) secara otomatis.
 * **Smart Import Konten Kelas**: Memungkinkan dosen untuk menyalin (mengimpor) Materi, Kuis, dan Tugas Presensi dari kelas lain dengan proteksi anti-duplikasi berdasarkan judul/topik.
+* **Dashboard CBT (login dosen)**:
+  * **Mahasiswa**: status Belum / Mengerjakan / Sudah, durasi, pelanggaran & kejadian, keterlambatan, submit otomatis, detail jawaban per soal (waktu respons, perubahan jawaban, ragu-ragu), penilaian jawaban singkat dengan AI dan koreksi manual dosen, rilis nilai, hitung ulang nilai, reset (dengan arsip audit).
+  * **Bank Soal**: edit CPMK / Bloom / kesulitan / poin / kunci, anulir soal, edit massal, pemeriksaan mutu otomatis (kunci tidak cocok, opsi duplikat, opsi yang merujuk huruf lain, metadata kosong).
+  * **Kisi-kisi & Pengaturan**: jadwal buka/tutup, durasi, mode tampilan, cara penilaian (total poin atau bobot PG/jawaban singkat, misalnya 85/15), kebijakan rilis nilai, teks integritas, batas pelanggaran, tabel kisi-kisi dengan preset UAS (misalnya 60 PG 40% C1/60% C2 + 3 jawaban singkat, 90 menit), serta estimasi kecukupan waktu (*speededness*).
+  * **Analisis Butir**: tingkat kesukaran (p), daya pembeda (D, 27% atas/bawah), r point-biserial, efektivitas distraktor, median waktu respons, penguasaan per CPMK/Bloom/kesulitan, KR-20 (jika set soal identik), rekomendasi revisi, ekspor Excel.
+  * **Integritas**: pasangan dengan jawaban salah identik di atas harapan statistik, respons sangat cepat, durasi tidak wajar — sebagai bahan klarifikasi, bukan bukti tunggal.
 * **Integrasi Excel SIMAK (Smart Student Enrollment)**:
   * Dosen mendaftarkan puluhan mahasiswa sekaligus hanya dengan mengunggah *file* Excel bawaan sistem kampus (SIMAK).
   * Sistem membaca NIM dari kolom B mulai baris 9, memunculkan *Live Preview*, dan memfilter/mencoret mahasiswa yang sudah terdaftar agar terhindar dari duplikasi data.
@@ -151,6 +165,12 @@ Saat sistem dijalankan pertama kali, fungsi `setupDatabase()` akan secara otomat
    * Klik **Deploy** dan aplikasi siap digunakan melalui URL yang dibagikan!
 
 *(Gunakan akun mahasiswa NIM: `101`, pass: `101` atau dosen ID: `D01`, pass: `123` untuk melakukan pengujian awal).*
+
+### Catatan pembaruan modul CBT
+1. Salin `Cbt_backend.gs`, `CBT.html`, `Cbt_dashboard.html`, `firebase_backend.gs`, dan `index_latest.html` versi terbaru ke proyek Apps Script, lalu **Deploy > Manage deployments > Edit > New version**. Lakukan saat tidak ada ujian yang sedang berjalan.
+2. Dashboard CBT kini meminta **login akun Dosen** (token berlaku 12 jam). Jika perlu menonaktifkan sementara, isi Script Property `CBT_DASH_AUTH_OFF` = `1` (tidak disarankan).
+3. Opsional: jalankan `setupTriggerFinalisasiCbt()` sekali dari editor agar sesi yang waktunya habis dikumpulkan otomatis setiap 15 menit (tanpa trigger ini, finalisasi tetap terjadi saat mahasiswa membuka ulang ujian, saat dashboard dibuka, atau oleh trigger notifikasi Telegram per jam).
+4. Kuis lama tetap berjalan tanpa perubahan data. Untuk memakai bank soal berstrata, lengkapi CPMK/Bloom/kesulitan di tab **Bank Soal** (atau kolom `CPMK`, `Bloom`, `Difficulty` pada CSV impor), lalu atur jatah di tab **Kisi-kisi & Pengaturan**.
 
 ---
 

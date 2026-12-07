@@ -1105,10 +1105,42 @@
       </p>
     </div>
   
-    <div style="margin-bottom:20px;">
+    <div style="margin-bottom:15px;">
       <label class="form-label">Bobot Poin Soal Ini:</label>
       <input type="number" id="cbtPoints" value="10" class="form-input">
     </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:8px;">
+      <div>
+        <label class="form-label" style="font-size:11px;">CPMK:</label>
+        <input type="text" id="cbtCpmk" class="form-input" placeholder="Cth: CPMK-1">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11px;">Level Bloom:</label>
+        <select id="cbtBloom" class="form-input">
+          <option value="">—</option>
+          <option value="C1">C1 Mengingat</option>
+          <option value="C2">C2 Memahami</option>
+          <option value="C3">C3 Menerapkan</option>
+          <option value="C4">C4 Menganalisis</option>
+          <option value="C5">C5 Mengevaluasi</option>
+          <option value="C6">C6 Mencipta</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11px;">Kesulitan:</label>
+        <select id="cbtDifficulty" class="form-input">
+          <option value="">—</option>
+          <option value="mudah">Mudah</option>
+          <option value="sedang">Sedang</option>
+          <option value="sulit">Sulit</option>
+        </select>
+      </div>
+    </div>
+    <p style="font-size:10.5px; color:#5a8fa8; margin:0 0 20px;">
+      Label ini dipakai untuk kisi-kisi bank soal (pengacakan berstrata) dan analisis butir.
+      Bank soal, kisi-kisi, bobot PG/jawaban singkat, dan rilis nilai diatur di <b>Dashboard CBT</b>.
+    </p>
 
     <div style="margin-bottom:20px; border-top:1px dashed var(--border); padding-top:15px;">
       <label class="form-label" style="color:var(--amber);">⏱️ Pengaturan Waktu Ujian:</label>
@@ -1170,6 +1202,7 @@
              onchange="handleImportCsvFile(event)">
       <p style="font-size:10.5px; color:#5a8fa8; margin-top:4px;">
         Kolom yang dibaca: Question, Hint, Option A–D, Correct Answer, Rationale.
+        Kolom opsional: <b>CPMK</b>, <b>Bloom</b> (C1–C6), <b>Difficulty</b>/Kesulitan (mudah/sedang/sulit).
       </p>
     </div>
 
@@ -1189,6 +1222,7 @@
             <tr>
               <th style="width:34px;">#</th>
               <th>Pertanyaan</th>
+              <th style="width:120px;">CPMK · Bloom · Kesulitan</th>
               <th style="width:60px; text-align:center;">Kunci</th>
               <th style="width:90px; text-align:center;">Bobot</th>
             </tr>
@@ -1367,7 +1401,10 @@ function simpanSoalCbt() {
     options:       options,
     correctAnswer: correctAnswer,
     points:        parseFloat(document.getElementById('cbtPoints').value) || 10,
-    imageUrl:      document.getElementById('cbtImageUrl').value.trim()
+    imageUrl:      document.getElementById('cbtImageUrl').value.trim(),
+    cpmk:          document.getElementById('cbtCpmk').value.trim(),
+    bloom:         document.getElementById('cbtBloom').value,
+    difficulty:    document.getElementById('cbtDifficulty').value
   };
 
   if (!data.text) { alert('Pertanyaan soal tidak boleh kosong!'); return; }
@@ -1407,7 +1444,8 @@ function simpanPengaturanWaktuCbt() {
   if (!quizId)   { alert('Pilih ID Kuis terlebih dahulu!'); return; }
   if (!deadline && !duration) { alert('Isi minimal salah satu: Deadline atau Durasi!'); return; }
 
-  var deadlineWITA = deadline ? deadline + ':00+08:00' : '';
+  // Kolom kosong = tidak diubah (null); untuk menghapus deadline gunakan Dashboard CBT
+  var deadlineWITA = deadline ? deadline + ':00+08:00' : null;
 
   var btn = document.getElementById('btnSimpanDeadline');
   btn.disabled = true; btn.innerText = '⏳ Menyimpan...';
@@ -1421,7 +1459,7 @@ function simpanPengaturanWaktuCbt() {
       btn.disabled = false; btn.innerText = '⏳ Simpan Pengaturan Waktu';
       alert('Gagal: ' + e.message);
     })
-    .saveCbtSettings(quizId, deadlineWITA, parseInt(duration) || 0);
+    .saveCbtSettings(quizId, deadlineWITA, duration === '' ? null : (parseInt(duration, 10) || 0));
 }
 
     function tutupModalCbt() {
@@ -1557,7 +1595,11 @@ function renderImportCsvPreview() {
     };
     tdBobot.appendChild(inputBobot);
 
-    tr.appendChild(tdNo); tr.appendChild(tdText); tr.appendChild(tdKunci); tr.appendChild(tdBobot);
+    var tdMeta = document.createElement('td');
+    tdMeta.style.cssText = 'font-size:11px; color:#8ab8cc;';
+    tdMeta.textContent = [q.cpmk, q.bloom, q.difficulty].filter(function(v) { return v; }).join(' · ') || '—';
+
+    tr.appendChild(tdNo); tr.appendChild(tdText); tr.appendChild(tdMeta); tr.appendChild(tdKunci); tr.appendChild(tdBobot);
     body.appendChild(tr);
   });
 
@@ -1659,7 +1701,10 @@ function _parseCsvNotebookLM(text) {
     optC:      header.indexOf('option c'),
     optD:      header.indexOf('option d'),
     correct:   header.indexOf('correct answer'),
-    rationale: header.indexOf('rationale')
+    rationale: header.indexOf('rationale'),
+    cpmk:      _cariKolom(header, ['cpmk', 'sub-cpmk', 'sub cpmk', 'learning outcome']),
+    bloom:     _cariKolom(header, ['bloom', 'level bloom', 'bloom level', 'level', 'taksonomi', 'cognitive level']),
+    difficulty:_cariKolom(header, ['difficulty', 'kesulitan', 'tingkat kesulitan', 'difficulty level'])
   };
   if (col.question === -1 || col.optA === -1) {
     throw new Error('Header CSV tidak dikenali. Pastikan file berasal dari NotebookLM Exporter.');
@@ -1695,10 +1740,21 @@ function _parseCsvNotebookLM(text) {
       options:       opts,
       correctAnswer: correctText,
       rationale:     col.rationale > -1 ? (cols[col.rationale] || '').trim() : '',
+      cpmk:          col.cpmk > -1 ? (cols[col.cpmk] || '').trim() : '',
+      bloom:         col.bloom > -1 ? (cols[col.bloom] || '').trim() : '',
+      difficulty:    col.difficulty > -1 ? (cols[col.difficulty] || '').trim() : '',
       points:        0
     });
   }
   return out;
+}
+
+function _cariKolom(header, nama) {
+  for (var i = 0; i < nama.length; i++) {
+    var idx = header.indexOf(nama[i]);
+    if (idx > -1) return idx;
+  }
+  return -1;
 }
 
 function _distribusiBobotRata(n, total) {
@@ -2880,7 +2936,7 @@ function bukaModalTandaiKelompok(quizId, judulKuis) {
     google.script.run.withSuccessHandler(function(r) {
        btn.innerText = "⏳ Set Deadline"; btn.disabled = false;
        alert(r.message);
-    }).saveCbtSettings(qId, dl);
+    }).saveCbtSettings(qId, dl ? dl + ':00+08:00' : null, null);
   }
 
   // Membuka tab Dashboard CBT baru
